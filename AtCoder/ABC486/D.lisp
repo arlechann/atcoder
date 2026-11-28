@@ -5084,27 +5084,20 @@ Returns a list of (input output)."
   (input* ((n fixnum)
            (monsters (vector (cons* fixnum1 fixnum) n)))
     (let ((levels (map 'vector #'car monsters))
-          (powers (map 'vector #'cdr monsters))
-          (dp (make-array (list (1+ n) (1+ n)) :initial-element *inf*)))
-      (setf (aref dp 0 0) 0)
-      (dotimes (i n)
-        (setf (aref dp i 0) 0))
-      (loop for i from 0 below (1- n)
-            do (loop for j from 0 below (1- n)
-                     do (minf (aref dp (1+ i) j)
-                              (aref dp i j))
-                     when (>= j (aref levels i))
-                       do (minf (aref dp (1+ i) (1+ j))
-                                (+ (aref dp i j)
-                                   (aref powers i)))))
-      (loop for j from 0 below n
-            when (>= j (aref levels (1- n)))
-              do (minf (aref dp n (1+ j))
-                       (+ (aref dp (1- n) j)
-                          (aref powers (1- n)))))
-      (loop for j from 0 to n
-            minimize (aref dp n j)
-              into result
-            finally (println (if (= result *inf*) -1 result))))))
+          (powers (map 'vector #'cdr monsters)))
+      (dp-labels ((dp :for ((i n) (level n))
+                      :uncomputed -1
+                      :case (((and (= i 0) (= level 0)) 0)
+                             ((= i 0) *inf*)
+                             ((< (1- level) (aref levels (1- i))) (dp (1- i) level))
+                             (t (min (dp (1- i) level)
+                                     (+ (dp (1- i) (1- level))
+                                        (aref powers (1- i))))))))
+        (loop with result = *inf*
+              for level from (aref levels (1- n)) below n
+              do (minf result
+                       (+ (dp (1- n) level)
+                          (aref powers (1- n))))
+              finally (println (if (= result *inf*) -1 result)))))))
 
 #+atcoder (main)
